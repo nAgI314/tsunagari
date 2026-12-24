@@ -26,6 +26,40 @@ export const buildEvent = (input: CreateEventInput): ScheduleEvent => {
   }
 }
 
+export type CandidateSlotLike = {
+  id: string
+  start: Date | string
+  end: Date | string
+}
+
+// 送信されたスロットと既存候補を start/end の瞬間（getTime）で照合する。
+// 一致した既存候補はそのまま再利用し（id を維持）、一致しないスロットには null を返す。
+// 同一スロットが重複して送信された場合、各既存候補は一度しか再利用されない。
+export const matchCandidateSlots = <T extends CandidateSlotLike>(
+  existing: readonly T[],
+  slots: readonly { start: string; end: string }[],
+): (T | null)[] => {
+  const remaining = existing.map((candidate) => ({
+    candidate,
+    start: new Date(candidate.start).getTime(),
+    end: new Date(candidate.end).getTime(),
+    used: false,
+  }))
+  return slots.map((slot) => {
+    const start = new Date(slot.start).getTime()
+    const end = new Date(slot.end).getTime()
+    const index = remaining.findIndex(
+      (item) => !item.used && item.start === start && item.end === end,
+    )
+    if (index < 0) {
+      return null
+    }
+    const item = remaining[index]!
+    item.used = true
+    return item.candidate
+  })
+}
+
 export const toScheduleEvent = (adjustment: ScheduleAdjustment): ScheduleEvent => ({
   id: adjustment.id,
   linkId: adjustment.linkId,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { CandidateSlot, ScreenMode, ViewMode } from "../model/types";
 import { timeLabel } from "../utils/date";
 import { shiftAnswer, slotStartKey, toTimeSlot } from "../utils/slot";
@@ -14,6 +14,8 @@ export function useSchedulerState() {
     // toTimeSlot(addDays(startOfWeek(now), 4), 10, 0, 60),
   ]);
 
+  const nextSlotNumber = useRef(1);
+
   const slotByKey = useMemo(() => {
     const map = new Map<string, CandidateSlot>();
     for (const slot of candidateSlots) {
@@ -23,7 +25,9 @@ export function useSchedulerState() {
   }, [candidateSlots]);
 
   const onWeekCellClick = (day: Date, hour: number, minute: number) => {
-    const next = toTimeSlot(day, hour, minute, slotDurationMinutes);
+    // 候補は後から時刻が変わるので、開始時刻だけのIDだと同じ時刻に作り直したときに重複する
+    const slot = toTimeSlot(day, hour, minute, slotDurationMinutes);
+    const next = { ...slot, id: `${slot.id}-${nextSlotNumber.current++}` };
     const key = slotStartKey(next);
 
     setCandidateSlots((prev) => {
@@ -108,6 +112,26 @@ export function useSchedulerState() {
     );
   };
 
+  const resizeCandidateSlot = (slotId: string, start: Date, end: Date) => {
+    setCandidateSlots((prev) =>
+      prev.map((slot) => {
+        if (slot.id !== slotId) {
+          return slot;
+        }
+
+        const nextKey = slotStartKey({ ...slot, start, end });
+        const collides =
+          nextKey !== slotStartKey(slot) &&
+          prev.some((other) => other.id !== slotId && slotStartKey(other) === nextKey);
+        if (collides) {
+          return slot;
+        }
+
+        return { ...slot, start, end };
+      }),
+    );
+  };
+
   const shiftCandidateSlotByMinutes = (slotId: string, diffMinutes: number) => {
     setCandidateSlots((prev) =>
       prev.map((slot) => {
@@ -148,6 +172,7 @@ export function useSchedulerState() {
     removeCandidateSlot,
     moveCandidateSlot,
     shiftCandidateSlotByMinutes,
+    resizeCandidateSlot,
     slotSummaryLabel,
   };
 }

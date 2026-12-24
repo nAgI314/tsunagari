@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
-import type { DragEvent, MouseEvent as ReactMouseEvent } from "react";
+import type {
+  DragEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import { HOUR_HEIGHT, HOURS, START_HOUR, WEEKDAY_SHORT } from "../../model/constants";
 import type { AnswerStatus, CandidateSlot, GoogleEvent, ScreenMode } from "../../model/types";
 import { addDays, dateKey, sameDay, timeLabel } from "../../utils/date";
+import { resizeSlotByPx } from "../../utils/slotResize";
+import type { ResizeEdge } from "../../utils/slotResize";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnswerChoiceButtons } from "../common/AnswerChoiceButtons";
@@ -34,6 +40,7 @@ type Props = {
   onRemoveCandidateSlot: (slotId: string) => void;
   onMoveCandidateSlot: (slotId: string, day: Date, hour: number, minute: number) => void;
   onShiftCandidateSlotByMinutes: (slotId: string, diffMinutes: number) => void;
+  onResizeCandidateSlot?: (slotId: string, start: Date, end: Date) => void;
   getSlotAnswer?: (slot: CandidateSlot) => AnswerStatus | undefined;
   onSelectSlotAnswer?: (slotId: string, status: AnswerStatus) => void;
 };
@@ -86,6 +93,12 @@ function minuteFromClick(event: ReactMouseEvent<HTMLButtonElement>): number {
   return Math.max(0, Math.min(55, raw));
 }
 
+// カレンダーが途中でスクロールしてもずれないよう、画面ではなく日の列を基準にした位置を使う
+function offsetYInDayColumn(event: ReactPointerEvent<HTMLDivElement>): number {
+  const column = event.currentTarget.closest(".tsu-day-col");
+  return event.clientY - (column?.getBoundingClientRect().top ?? 0);
+}
+
 export function WeekBoard({
   weekStart,
   now,
@@ -98,6 +111,7 @@ export function WeekBoard({
   onRemoveCandidateSlot,
   onMoveCandidateSlot,
   onShiftCandidateSlotByMinutes,
+  onResizeCandidateSlot,
   getSlotAnswer,
   onSelectSlotAnswer,
 }: Props) {
@@ -110,6 +124,16 @@ export function WeekBoard({
     height: number;
     start: Date;
     end: Date;
+  } | null>(null);
+  const [resizeDrag, setResizeDrag] = useState<{
+    slotId: string;
+    edge: ResizeEdge;
+    pointerId: number;
+    startOffsetY: number;
+    originalStart: Date;
+    originalEnd: Date;
+    previewStart: Date;
+    previewEnd: Date;
   } | null>(null);
 
   const draggedSlot = draggingSlotId
@@ -188,6 +212,71 @@ export function WeekBoard({
     setDragGrabOffsetPx(0);
     setDragPreview(null);
   };
+
+  const onResizeHandlePointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    slot: CandidateSlot,
+    edge: ResizeEdge,
+  ) => {
+    const isResizingExistingSlot = Array.from(slotByKey.values()).some(
+      (item) => item.id === resizeDrag?.slotId,
+    );
+    if (screenMode !== "create" || isResizingExistingSlot) {
+      return;
+    }
+    if (event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setResizeDrag({
+      slotId: slot.id,
+      edge,
+      pointerId: event.pointerId,
+      startOffsetY: offsetYInDayColumn(event),
+      originalStart: slot.start,
+      originalEnd: slot.end,
+      previewStart: slot.start,
+      previewEnd: slot.end,
+    });
+  };
+
+  const resizedRange = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    drag: { originalStart: Date; originalEnd: Date; edge: ResizeEdge; startOffsetY: number },
+  ) =>
+    resizeSlotByPx(
+      drag.originalStart,
+      drag.originalEnd,
+      drag.edge,
+      offsetYInDayColumn(event) - drag.startOffsetY,
+    );
+
+  const onResizeHandlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizeDrag || resizeDrag.pointerId !== event.pointerId) {
+      return;
+    }
+    const { start, end } = resizedRange(event, resizeDrag);
+    setResizeDrag({ ...resizeDrag, previewStart: start, previewEnd: end });
+  };
+
+  const onResizeHandlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizeDrag || resizeDrag.pointerId !== event.pointerId) {
+      return;
+    }
+    const { start, end } = resizedRange(event, resizeDrag);
+    onResizeCandidateSlot?.(resizeDrag.slotId, start, end);
+    setResizeDrag(null);
+  };
+
+  const onResizeHandlePointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (resizeDrag?.pointerId === event.pointerId) {
+      setResizeDrag(null);
+    }
+  };
+
   return (
     <section className="tsu-week-board">
       <div className="tsu-week-head">
@@ -277,9 +366,14 @@ export function WeekBoard({
                   (() => {
                     const answer = getSlotAnswer ? getSlotAnswer(slot) : slot.answer;
                     const slotHeight = toHeightPx(slot.start, slot.end);
+                    const isResizing = resizeDrag?.slotId === slot.id;
+                    const displayStart = isResizing ? resizeDrag.previewStart : slot.start;
+                    const displayEnd = isResizing ? resizeDrag.previewEnd : slot.end;
+                    const displayHeight = toHeightPx(displayStart, displayEnd);
                     const useHorizontalShiftButtons = slotHeight < 56;
                     const usePopupAnswerMenu =
                       screenMode === "answer" && !!onSelectSlotAnswer && slotHeight < 44;
+                    const isThin = slotHeight < 28;
 
                     return (
                       <article
@@ -288,8 +382,10 @@ export function WeekBoard({
                           screenMode === "answer" && onSelectSlotAnswer && !usePopupAnswerMenu
                             ? "answer-layout"
                             : ""
-                        }${screenMode === "answer" && usePopupAnswerMenu ? " popup-status" : ""}`}
-                        draggable={screenMode === "create"}
+                        }${screenMode === "answer" && usePopupAnswerMenu ? " popup-status" : ""}${
+                          isThin ? " thin" : ""
+                        }${screenMode === "create" ? " editable" : ""}`}
+                        draggable={screenMode === "create" && !isResizing}
                         onDragStart={(event) => {
                           event.dataTransfer.effectAllowed = "move";
                           event.dataTransfer.setData("text/plain", slot.id);
@@ -311,10 +407,30 @@ export function WeekBoard({
                         }}
                         onClick={() => onCandidateSlotClickById(slot.id)}
                         style={{
-                          top: toTopPx(dayBase, slot.start),
-                          height: slotHeight,
+                          top: toTopPx(dayBase, displayStart),
+                          height: displayHeight,
                         }}
                       >
+                        {screenMode === "create" && (
+                          <>
+                            <div
+                              className="tsu-slot-resize-handle top"
+                              onPointerDown={(event) => onResizeHandlePointerDown(event, slot, "start")}
+                              onPointerMove={onResizeHandlePointerMove}
+                              onPointerUp={onResizeHandlePointerUp}
+                              onPointerCancel={onResizeHandlePointerCancel}
+                              onClick={(event) => event.stopPropagation()}
+                            />
+                            <div
+                              className="tsu-slot-resize-handle bottom"
+                              onPointerDown={(event) => onResizeHandlePointerDown(event, slot, "end")}
+                              onPointerMove={onResizeHandlePointerMove}
+                              onPointerUp={onResizeHandlePointerUp}
+                              onPointerCancel={onResizeHandlePointerCancel}
+                              onClick={(event) => event.stopPropagation()}
+                            />
+                          </>
+                        )}
                         {screenMode === "create" && (
                           <Button
                             className="tsu-slot-delete"
@@ -329,7 +445,9 @@ export function WeekBoard({
                           </Button>
                         )}
                         <div className="tsu-slot-time-row">
-                          <span className="tsu-slot-time">{`${timeLabel(slot.start)} - ${timeLabel(slot.end)}`}</span>
+                          <span className="tsu-slot-time">{`${timeLabel(displayStart)} - ${timeLabel(
+                            displayEnd,
+                          )}`}</span>
                           {screenMode === "create" && (
                             <div
                               className={`tsu-slot-shift-controls ${

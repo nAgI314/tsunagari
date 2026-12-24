@@ -572,9 +572,12 @@ body {
   background: rgba(255, 255, 255, 0.7);
   cursor: pointer;
   padding: 0;
+  z-index: 4;
 }
 
 .tsu-slot-shift-controls {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -599,6 +602,37 @@ body {
   background: rgba(255, 255, 255, 0.7);
   cursor: pointer;
   padding: 0;
+}
+
+/* 近い時刻の候補が重なったとき、前の候補のハンドルが後の候補の上に出ないようにする */
+.tsu-candidate-slot.editable {
+  isolation: isolate;
+}
+
+.tsu-slot-resize-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  z-index: 2;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.tsu-slot-resize-handle.top {
+  top: 0;
+}
+
+.tsu-slot-resize-handle.bottom {
+  bottom: 0;
+}
+
+.tsu-candidate-slot.thin .tsu-slot-resize-handle {
+  height: 3px;
+}
+
+.tsu-candidate-slot:hover .tsu-slot-resize-handle {
+  background: rgba(24, 95, 165, 0.12);
 }
 
 .tsu-candidate-slot.maybe {

@@ -19,6 +19,7 @@ type Props = {
   onRemoveCandidateSlot: (slotId: string) => void;
   onMoveCandidateSlot: (slotId: string, day: Date, hour: number, minute: number) => void;
   onShiftCandidateSlotByMinutes: (slotId: string, diffMinutes: number) => void;
+  onResizeCandidateSlot?: (slotId: string, start: Date, end: Date) => void;
   getSlotAnswer?: (slot: CandidateSlot) => AnswerStatus | undefined;
   onSelectSlotAnswer?: (slotId: string, status: AnswerStatus) => void;
 };
@@ -37,6 +38,7 @@ export function WeekCalendar({
   onRemoveCandidateSlot,
   onMoveCandidateSlot,
   onShiftCandidateSlotByMinutes,
+  onResizeCandidateSlot,
   getSlotAnswer,
   onSelectSlotAnswer,
 }: Props) {
@@ -108,6 +110,7 @@ export function WeekCalendar({
             onRemoveCandidateSlot={onRemoveCandidateSlot}
             onMoveCandidateSlot={onMoveCandidateSlot}
             onShiftCandidateSlotByMinutes={onShiftCandidateSlotByMinutes}
+            onResizeCandidateSlot={onResizeCandidateSlot}
             getSlotAnswer={getSlotAnswer}
             onSelectSlotAnswer={onSelectSlotAnswer}
           />

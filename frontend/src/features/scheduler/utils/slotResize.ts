@@ -5,7 +5,6 @@ export const RESIZE_SNAP_MINUTES = 5;
 
 const MINUTES_PER_HOUR = 60;
 const MINUTE_MS = 60 * 1000;
-const DAY_MS = 24 * MINUTES_PER_HOUR * MINUTE_MS;
 
 export type ResizeEdge = "start" | "end";
 
@@ -36,7 +35,7 @@ export function resizeSlotByPx(
     0,
     0,
   ).getTime();
-  const dayEndMs = dayStartMs + DAY_MS;
+  const dayEndMs = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).getTime();
 
   const deltaMinutes = (deltaPx / HOUR_HEIGHT) * MINUTES_PER_HOUR;
   const snappedDeltaMinutes =
@@ -46,7 +45,8 @@ export function resizeSlotByPx(
 
   if (edge === "start") {
     const minStartMs = dayStartMs;
-    const maxStartMs = end.getTime() - minDurationMs;
+    // 日をまたぐ候補でも、開始は元の日の中に収める
+    const maxStartMs = Math.min(end.getTime(), dayEndMs) - minDurationMs;
     const nextStartMs = Math.max(minStartMs, Math.min(maxStartMs, start.getTime() + deltaMs));
     return { start: new Date(nextStartMs), end: new Date(end.getTime()) };
   }

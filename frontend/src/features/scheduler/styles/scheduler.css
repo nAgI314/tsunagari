@@ -604,6 +604,11 @@ body {
   padding: 0;
 }
 
+/* 近い時刻の候補が重なったとき、前の候補のハンドルが後の候補の上に出ないようにする */
+.tsu-candidate-slot.editable {
+  isolation: isolate;
+}
+
 .tsu-slot-resize-handle {
   position: absolute;
   left: 0;

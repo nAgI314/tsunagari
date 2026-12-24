@@ -13,7 +13,12 @@ import { useInfiniteMonthScroll } from "@/features/scheduler/hooks/useInfiniteMo
 import { useInfiniteWeekScroll } from "@/features/scheduler/hooks/useInfiniteWeekScroll";
 import type { AnswerStatus, CandidateSlot, ViewMode } from "@/features/scheduler/model/types";
 import { SAMPLE_EVENTS } from "@/features/scheduler/model/sampleData";
-import { formatMonthLabel, formatWeekPeriod, timeLabel } from "@/features/scheduler/utils/date";
+import {
+  formatMonthDayWithWeekday,
+  formatMonthLabel,
+  formatWeekPeriod,
+  timeLabel,
+} from "@/features/scheduler/utils/date";
 import { shiftAnswer } from "@/features/scheduler/utils/slot";
 import { usePageTitle } from "@/features/scheduler/hooks/usePageTitle";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -167,7 +172,7 @@ export function EventPage({ linkId }: EventPageProps) {
   }, [candidateSlots]);
 
   const slotSummaryLabel = (slot: CandidateSlot) => {
-    const day = `${slot.start.getMonth() + 1}/${slot.start.getDate()}`;
+    const day = formatMonthDayWithWeekday(slot.start);
     return (
       <span className="tsu-slot-summary-two-line">
         <span>{day}</span>

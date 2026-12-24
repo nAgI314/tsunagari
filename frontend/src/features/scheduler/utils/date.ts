@@ -1,3 +1,5 @@
+import { WEEKDAY_SHORT } from "../model/constants";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
 
@@ -49,6 +51,13 @@ export function timeLabel(date: Date): string {
     .getMinutes()
     .toString()
     .padStart(2, "0")}`;
+}
+
+export function formatMonthDayWithWeekday(date: Date): string {
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const weekday = WEEKDAY_SHORT[date.getDay()];
+  return `${month}/${day}(${weekday})`;
 }
 
 export function dateKey(date: Date): string {

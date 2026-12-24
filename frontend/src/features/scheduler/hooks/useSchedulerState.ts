@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { CandidateSlot, ScreenMode, ViewMode } from "../model/types";
 import { timeLabel } from "../utils/date";
-import { shiftAnswer, slotStartKey, slotStartKeyForTime, toTimeSlot } from "../utils/slot";
+import { shiftAnswer, slotStartKey, toTimeSlot } from "../utils/slot";
 
 export function useSchedulerState() {
   const [viewMode, setViewMode] = useState<ViewMode>("week");
@@ -119,7 +119,7 @@ export function useSchedulerState() {
           return slot;
         }
 
-        const nextKey = slotStartKeyForTime(start, start.getHours(), start.getMinutes());
+        const nextKey = slotStartKey({ ...slot, start, end });
         const collides = prev.some(
           (other) => other.id !== slotId && slotStartKey(other) === nextKey,
         );

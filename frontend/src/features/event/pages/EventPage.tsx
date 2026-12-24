@@ -323,6 +323,7 @@ export function EventPage({ linkId }: EventPageProps) {
       topbar={
         <EventAnswerTopbar
           isLoggedIn={isLoggedIn}
+          linkId={linkId}
           onToggleLogin={() => {
             if (isLoggedIn) {
               logout();

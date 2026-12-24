@@ -59,6 +59,7 @@ export function SchedulerPage() {
     moveCandidateSlot,
     shiftCandidateSlotByMinutes,
     resizeCandidateSlot,
+    addCandidateSlotRange,
     slotSummaryLabel,
   } = useSchedulerState();
 
@@ -232,6 +233,7 @@ export function SchedulerPage() {
                  onMoveCandidateSlot={moveCandidateSlot}
                  onShiftCandidateSlotByMinutes={shiftCandidateSlotByMinutes}
                  onResizeCandidateSlot={resizeCandidateSlot}
+                 onWeekRangeCreate={addCandidateSlotRange}
                />
              </div>
            </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   DragEvent,
   MouseEvent as ReactMouseEvent,
@@ -9,6 +9,7 @@ import type { AnswerStatus, CandidateSlot, GoogleEvent, ScreenMode } from "../..
 import { addDays, dateKey, sameDay, timeLabel } from "../../utils/date";
 import { resizeSlotByPx } from "../../utils/slotResize";
 import type { ResizeEdge } from "../../utils/slotResize";
+import { slotRangeByPx } from "../../utils/slotRange";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnswerChoiceButtons } from "../common/AnswerChoiceButtons";
@@ -41,6 +42,7 @@ type Props = {
   onMoveCandidateSlot: (slotId: string, day: Date, hour: number, minute: number) => void;
   onShiftCandidateSlotByMinutes: (slotId: string, diffMinutes: number) => void;
   onResizeCandidateSlot?: (slotId: string, start: Date, end: Date) => void;
+  onWeekRangeCreate?: (start: Date, end: Date) => void;
   getSlotAnswer?: (slot: CandidateSlot) => AnswerStatus | undefined;
   onSelectSlotAnswer?: (slotId: string, status: AnswerStatus) => void;
 };
@@ -94,10 +96,12 @@ function minuteFromClick(event: ReactMouseEvent<HTMLButtonElement>): number {
 }
 
 // カレンダーが途中でスクロールしてもずれないよう、画面ではなく日の列を基準にした位置を使う
-function offsetYInDayColumn(event: ReactPointerEvent<HTMLDivElement>): number {
+function offsetYInDayColumn<T extends HTMLElement>(event: ReactPointerEvent<T>): number {
   const column = event.currentTarget.closest(".tsu-day-col");
   return event.clientY - (column?.getBoundingClientRect().top ?? 0);
 }
+
+const DRAG_THRESHOLD_PX = 5;
 
 export function WeekBoard({
   weekStart,
@@ -112,6 +116,7 @@ export function WeekBoard({
   onMoveCandidateSlot,
   onShiftCandidateSlotByMinutes,
   onResizeCandidateSlot,
+  onWeekRangeCreate,
   getSlotAnswer,
   onSelectSlotAnswer,
 }: Props) {
@@ -135,6 +140,16 @@ export function WeekBoard({
     previewStart: Date;
     previewEnd: Date;
   } | null>(null);
+  const [rangeDrag, setRangeDrag] = useState<{
+    pointerId: number;
+    day: Date;
+    dayKey: string;
+    startOffsetY: number;
+    moved: boolean;
+    previewStart: Date;
+    previewEnd: Date;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
 
   const draggedSlot = draggingSlotId
     ? Array.from(slotByKey.values()).find((slot) => slot.id === draggingSlotId) ?? null
@@ -180,6 +195,23 @@ export function WeekBoard({
       document.removeEventListener("touchstart", onTouchStart);
     };
   }, [onSelectSlotAnswer, screenMode]);
+
+  useEffect(() => {
+    if (!rangeDrag) {
+      return;
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        // 取り消した後も離した時の click で2件目が作られないように抑止する
+        suppressNextClickRef.current = true;
+        setRangeDrag(null);
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [rangeDrag]);
 
   const getDropPosition = (clientY: number, columnTop: number) => {
     const offsetFromTop = clientY - columnTop - dragGrabOffsetPx;
@@ -274,6 +306,83 @@ export function WeekBoard({
     }
   };
 
+  const onHourCellPointerDown = (event: ReactPointerEvent<HTMLButtonElement>, day: Date) => {
+    // 新しい操作を開始したら、直前のドラッグが残したクリック抑止を解除する
+    suppressNextClickRef.current = false;
+
+    if (screenMode !== "create" || rangeDrag) {
+      return;
+    }
+    if (event.button !== 0) {
+      return;
+    }
+    // タッチは縦スクロールを優先し、ドラッグ作成はしない（タップでの作成は今まで通り）
+    if (event.pointerType === "touch") {
+      return;
+    }
+
+    const startOffsetY = offsetYInDayColumn(event);
+    const { start, end } = slotRangeByPx(day, startOffsetY, startOffsetY);
+
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setRangeDrag({
+      pointerId: event.pointerId,
+      day,
+      dayKey: dateKey(day),
+      startOffsetY,
+      moved: false,
+      previewStart: start,
+      previewEnd: end,
+    });
+  };
+
+  const onHourCellPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!rangeDrag || rangeDrag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const endOffsetY = offsetYInDayColumn(event);
+    if (Math.abs(endOffsetY - rangeDrag.startOffsetY) < DRAG_THRESHOLD_PX) {
+      return;
+    }
+
+    suppressNextClickRef.current = true;
+    const { start, end } = slotRangeByPx(rangeDrag.day, rangeDrag.startOffsetY, endOffsetY);
+    setRangeDrag({ ...rangeDrag, moved: true, previewStart: start, previewEnd: end });
+  };
+
+  const onHourCellPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!rangeDrag || rangeDrag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    if (suppressNextClickRef.current) {
+      const endOffsetY = offsetYInDayColumn(event);
+      const { start, end } = slotRangeByPx(rangeDrag.day, rangeDrag.startOffsetY, endOffsetY);
+      onWeekRangeCreate?.(start, end);
+    }
+    setRangeDrag(null);
+  };
+
+  const onHourCellPointerCancel = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (rangeDrag?.pointerId === event.pointerId) {
+      setRangeDrag(null);
+    }
+  };
+
+  const onHourCellClick = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    day: Date,
+    hour: number,
+  ) => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
+    onWeekCellClick(day, hour, minuteFromClick(event));
+  };
+
   return (
     <section className="tsu-week-board">
       <div className="tsu-week-head">
@@ -338,7 +447,11 @@ export function WeekBoard({
                     key={`${dateKey(day)}-${hour}`}
                     className="tsu-hour-cell"
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={(event) => onWeekCellClick(day, hour, minuteFromClick(event))}
+                    onPointerDown={(event) => onHourCellPointerDown(event, day)}
+                    onPointerMove={onHourCellPointerMove}
+                    onPointerUp={onHourCellPointerUp}
+                    onPointerCancel={onHourCellPointerCancel}
+                    onClick={(event) => onHourCellClick(event, day, hour)}
                     tabIndex={-1}
                     type="button"
                   />
@@ -356,6 +469,19 @@ export function WeekBoard({
                   >
                     <span className="tsu-drag-preview-time">{`${timeLabel(dragPreview.start)} - ${timeLabel(
                       dragPreview.end,
+                    )}`}</span>
+                  </div>
+                )}
+                {rangeDrag?.dayKey === dateKey(day) && rangeDrag.moved && (
+                  <div
+                    className="tsu-drag-preview"
+                    style={{
+                      top: toTopPx(dayStart, rangeDrag.previewStart),
+                      height: toHeightPx(rangeDrag.previewStart, rangeDrag.previewEnd),
+                    }}
+                  >
+                    <span className="tsu-drag-preview-time">{`${timeLabel(rangeDrag.previewStart)} - ${timeLabel(
+                      rangeDrag.previewEnd,
                     )}`}</span>
                   </div>
                 )}

@@ -64,3 +64,63 @@ describe("useSchedulerState.resizeCandidateSlot", () => {
     expect(updated?.end).toEqual(first.end);
   });
 });
+
+describe("useSchedulerState.addCandidateSlotRange", () => {
+  afterEach(cleanup);
+
+  test("開始・終了時刻で候補を1件追加できる", () => {
+    const { result } = renderHook(() => useSchedulerState());
+
+    act(() => {
+      result.current.addCandidateSlotRange(
+        buildDate(2026, 6, 1, 10, 0),
+        buildDate(2026, 6, 1, 11, 30),
+      );
+    });
+
+    expect(result.current.candidateSlots).toHaveLength(1);
+    expect(result.current.candidateSlots[0].start).toEqual(buildDate(2026, 6, 1, 10, 0));
+    expect(result.current.candidateSlots[0].end).toEqual(buildDate(2026, 6, 1, 11, 30));
+  });
+
+  test("同じ開始時刻の候補があるときは2件目を作らず終了時刻だけ変える", () => {
+    const { result } = renderHook(() => useSchedulerState());
+
+    act(() => {
+      result.current.addCandidateSlotRange(
+        buildDate(2026, 6, 1, 10, 0),
+        buildDate(2026, 6, 1, 11, 0),
+      );
+    });
+    const first = result.current.candidateSlots[0];
+
+    act(() => {
+      result.current.addCandidateSlotRange(
+        buildDate(2026, 6, 1, 10, 0),
+        buildDate(2026, 6, 1, 13, 0),
+      );
+    });
+
+    expect(result.current.candidateSlots).toHaveLength(1);
+    expect(result.current.candidateSlots[0].id).toBe(first.id);
+    expect(result.current.candidateSlots[0].start).toEqual(buildDate(2026, 6, 1, 10, 0));
+    expect(result.current.candidateSlots[0].end).toEqual(buildDate(2026, 6, 1, 13, 0));
+  });
+
+  test("開始時刻が違えば別の候補として追加する", () => {
+    const { result } = renderHook(() => useSchedulerState());
+
+    act(() => {
+      result.current.addCandidateSlotRange(
+        buildDate(2026, 6, 1, 10, 0),
+        buildDate(2026, 6, 1, 11, 0),
+      );
+      result.current.addCandidateSlotRange(
+        buildDate(2026, 6, 1, 14, 0),
+        buildDate(2026, 6, 1, 15, 0),
+      );
+    });
+
+    expect(result.current.candidateSlots).toHaveLength(2);
+  });
+});

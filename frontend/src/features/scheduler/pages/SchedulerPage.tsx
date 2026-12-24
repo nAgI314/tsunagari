@@ -191,11 +191,6 @@ export function SchedulerPage() {
           <div className="tsu-calendar-area">
             <PeriodBar
               calendars={calendars}
-              hint={
-                viewMode === "week"
-                  ? "左右スクロールで週を移動"
-                  : "上下スクロールで月を移動"
-              }
               label={
                 viewMode === "week"
                   ? formatWeekPeriod(currentWeekStart)

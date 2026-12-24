@@ -4,7 +4,6 @@ import { Calendar, Check, Loader2 } from "lucide-react";
 
 type Props = {
   label: string;
-  hint: string;
   onJumpToToday: () => void;
   calendars: CalendarInfo[];
   onToggleCalendar: (id: string) => void;
@@ -13,7 +12,6 @@ type Props = {
 
 export function PeriodBar({
   label,
-  hint,
   onJumpToToday,
   calendars,
   onToggleCalendar,
@@ -39,7 +37,6 @@ export function PeriodBar({
     <div className="tsu-period-bar">
       <div className="tsu-period-main">
         <strong>{label}</strong>
-        <span>{hint}</span>
       </div>
       <div className="tsu-period-actions" ref={popoverRef}>
         {showCalendarButton && (

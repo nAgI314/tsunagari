@@ -5,6 +5,7 @@ import { useGoogleAuth } from "@/features/auth/GoogleAuthContext";
 import { LoginPreviewDialog } from "@/features/auth/LoginPreviewDialog";
 import { Button } from "@/components/ui/button";
 import { CalendarViewport } from "../components/calendar/CalendarViewport";
+import { SlotDurationPanel } from "../components/sidebar/SlotDurationPanel";
 import { PeriodBar } from "../components/common/PeriodBar";
 import { CandidateSlotPanel } from "../components/sidebar/CandidateSlotPanel";
 import { EventInfoPanel } from "../components/sidebar/EventInfoPanel";
@@ -30,6 +31,7 @@ export function SchedulerPage() {
   const [copied, setCopied] = useState(false);
   const [showLoginPreview, setShowLoginPreview] = useState(false);
   const loginPreviewDismissed = useRef(false);
+  const responseDeadlineInputRef = useRef<HTMLInputElement | null>(null);
   const appDomain = import.meta.env.VITE_PUBLIC_APP_ORIGIN?.trim();
   const { isLoggedIn, isReady, login, logout, accessToken } = useGoogleAuth();
 
@@ -118,6 +120,10 @@ export function SchedulerPage() {
       setCreateError("候補日時を1件以上追加してください。");
       return;
     }
+    if (responseDeadlineInputRef.current?.validity.badInput) {
+      setCreateError("回答期限は日付と時刻の両方を入力してください。");
+      return;
+    }
 
     try {
       setCreating(true);
@@ -126,6 +132,7 @@ export function SchedulerPage() {
         title: title.trim(),
         organizerName: organizerName.trim(),
         description: description.trim() ? description.trim() : undefined,
+        responseDeadline: responseDeadline ? new Date(responseDeadline).toISOString() : undefined,
         candidates: candidateSlots
           .slice()
           .sort((a, b) => a.start.getTime() - b.start.getTime())
@@ -187,6 +194,19 @@ export function SchedulerPage() {
           />
         }
       body={
+        <>
+        <EventInfoPanel
+          title={title}
+          organizerName={organizerName}
+          description={description}
+          responseDeadline={responseDeadline}
+          onTitleChange={setTitle}
+          onOrganizerNameChange={setOrganizerName}
+          onDescriptionChange={setDescription}
+          onResponseDeadlineChange={setResponseDeadline}
+          responseDeadlineInputRef={responseDeadlineInputRef}
+        />
+        <h2 className="tsu-section-heading">2. 候補日時</h2>
         <section className="tsu-body">
           <div className="tsu-calendar-area">
             <PeriodBar
@@ -235,17 +255,9 @@ export function SchedulerPage() {
            </div>
 
           <aside className="tsu-side">
-            <EventInfoPanel
-              title={title}
-              organizerName={organizerName}
-              description={description}
-              responseDeadline={responseDeadline}
+            <SlotDurationPanel
               slotDurationMinutes={slotDurationMinutes}
-              onTitleChange={setTitle}
-              onOrganizerNameChange={setOrganizerName}
-              onDescriptionChange={setDescription}
-              onResponseDeadlineChange={setResponseDeadline}
-              onSlotDurationChange={(minutes) => setSlotDurationMinutes(minutes)}
+              onSlotDurationChange={setSlotDurationMinutes}
             />
             <CandidateSlotPanel
               candidateSlots={candidateSlots}
@@ -258,6 +270,7 @@ export function SchedulerPage() {
             <UsagePanel />
           </aside>
         </section>
+        </>
       }
       footer={
         <>

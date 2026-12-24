@@ -5,6 +5,7 @@ export type CreateEventRequest = {
   organizerName: string;
   candidates: { start: string; end: string }[];
   description?: string;
+  responseDeadline?: string;
 };
 
 export type CreateEventResponse = {

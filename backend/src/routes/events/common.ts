@@ -17,6 +17,7 @@ export const buildEvent = (input: CreateEventInput): ScheduleEvent => {
     title: input.title,
     organizerName: input.organizerName,
     description: input.description,
+    responseDeadline: input.responseDeadline,
     candidates: input.candidates.map((slot): ScheduleCandidate => ({
       id: crypto.randomUUID(),
       start: slot.start,
@@ -66,6 +67,9 @@ export const toScheduleEvent = (adjustment: ScheduleAdjustment): ScheduleEvent =
   title: adjustment.title,
   organizerName: adjustment.organizerName,
   description: adjustment.description ?? undefined,
+  responseDeadline: adjustment.responseDeadline
+    ? adjustment.responseDeadline.toISOString()
+    : undefined,
   candidates: adjustment.candidates
     .slice()
     .sort((a, b) => a.start.getTime() - b.start.getTime())

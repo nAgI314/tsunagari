@@ -35,6 +35,9 @@ export const registerCreateEventRoute = (
           title: parsed.value.title,
           organizerName: parsed.value.organizerName,
           description: parsed.value.description ?? null,
+          responseDeadline: parsed.value.responseDeadline
+            ? new Date(parsed.value.responseDeadline)
+            : null,
           ownerUserId,
           candidates: parsed.value.candidates.map((slot) =>
             Object.assign(new ScheduleCandidateEntity(), {

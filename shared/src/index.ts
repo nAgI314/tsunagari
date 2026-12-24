@@ -11,6 +11,7 @@ export type CreateScheduleAdjustmentInput = {
   title: string;
   organizerName: string;
   description?: string;
+  responseDeadline?: string;
   candidates: TimeSlot[];
 };
 
@@ -20,6 +21,7 @@ export type ScheduleAdjustment = {
   title: string;
   organizerName: string;
   description?: string;
+  responseDeadline?: string;
   candidates: ScheduleCandidate[];
   createdAt: string;
 };
@@ -104,12 +106,24 @@ export const validateCreateScheduleAdjustmentInput = (
     return { ok: false, message: "description must be a string when provided." };
   }
 
+  let responseDeadline: string | undefined;
+  if (candidate.responseDeadline !== undefined && candidate.responseDeadline !== null) {
+    if (!isIsoLikeDateTime(candidate.responseDeadline)) {
+      return {
+        ok: false,
+        message: "responseDeadline must be a valid datetime string when provided.",
+      };
+    }
+    responseDeadline = new Date(candidate.responseDeadline).toISOString();
+  }
+
   return {
     ok: true,
     value: {
       title: candidate.title.trim(),
       organizerName: candidate.organizerName.trim(),
       description: candidate.description,
+      responseDeadline,
       candidates: normalizedCandidates,
     },
   };

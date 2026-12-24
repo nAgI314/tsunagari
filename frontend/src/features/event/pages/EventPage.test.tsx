@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import type { ReactNode } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -163,5 +164,30 @@ describe("EventPage", () => {
     await userEvent.type(nameInput, "Bob");
     expect(nameInput.value).toBe("Bob");
     expect(hasActiveAnswer("参加可")).toBe(true);
+  });
+
+  test("shows a formatted response deadline when one is set", async () => {
+    window.history.pushState({}, "", "/");
+    vi.mocked(getEventByLinkId).mockResolvedValue({
+      event: {
+        ...EVENT,
+        responseDeadline: new Date(2026, 0, 5, 23, 59, 0, 0).toISOString(),
+      },
+    });
+    vi.mocked(listEventResponsesByLinkId).mockResolvedValue({ responses: [] });
+
+    render(<EventPage linkId="link-123" />);
+
+    expect(await screen.findByText("回答期限: 2026/1/5(月) 23:59")).toBeInTheDocument();
+  });
+
+  test("shows 未設定 when no response deadline is set", async () => {
+    window.history.pushState({}, "", "/");
+    vi.mocked(getEventByLinkId).mockResolvedValue({ event: EVENT });
+    vi.mocked(listEventResponsesByLinkId).mockResolvedValue({ responses: [] });
+
+    render(<EventPage linkId="link-123" />);
+
+    expect(await screen.findByText("回答期限: 未設定")).toBeInTheDocument();
   });
 });

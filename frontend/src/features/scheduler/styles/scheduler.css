@@ -911,6 +911,69 @@ body {
   resize: vertical;
 }
 
+.tsu-section-heading {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: normal;
+  font-weight: 700;
+  color: var(--tsu-text);
+  text-align: left;
+}
+
+.tsu-event-info-panel {
+  border: 1px solid var(--tsu-border);
+  border-radius: 16px;
+  background: var(--tsu-panel);
+  padding: 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tsu-event-info-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+}
+
+.tsu-event-info-fields label {
+  display: block;
+  font-size: 11px;
+  color: var(--tsu-subtext);
+  text-align: left;
+}
+
+.tsu-event-info-fields input,
+.tsu-event-info-fields textarea {
+  margin-top: 4px;
+  width: 100%;
+  border: 1px solid var(--tsu-border);
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 12px;
+  box-sizing: border-box;
+  color: var(--tsu-text);
+  background: var(--tsu-panel);
+  caret-color: var(--tsu-text);
+}
+
+.tsu-event-info-fields input::placeholder,
+.tsu-event-info-fields textarea::placeholder {
+  color: var(--tsu-subtext);
+}
+
+.tsu-event-info-fields textarea {
+  min-height: 58px;
+  resize: vertical;
+}
+
+.tsu-duration-panel {
+  text-align: left;
+}
+
 .tsu-duration-picker {
   position: relative;
   margin-top: 4px;

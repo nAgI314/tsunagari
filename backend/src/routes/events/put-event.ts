@@ -53,6 +53,9 @@ export const registerUpdateEventRoute = (
           event.title = parsed.value.title
           event.organizerName = parsed.value.organizerName
           event.description = parsed.value.description ?? null
+          event.responseDeadline = parsed.value.responseDeadline
+            ? new Date(parsed.value.responseDeadline)
+            : null
 
           const matched = matchCandidateSlots(event.candidates, parsed.value.candidates)
           event.candidates = parsed.value.candidates.map((slot, index) => {
@@ -91,6 +94,7 @@ export const registerUpdateEventRoute = (
         title: parsed.value.title,
         organizerName: parsed.value.organizerName,
         description: parsed.value.description,
+        responseDeadline: parsed.value.responseDeadline,
         candidates: parsed.value.candidates.map((slot, index) => {
           const reused = matched[index]
           if (reused) {

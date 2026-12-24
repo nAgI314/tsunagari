@@ -66,6 +66,7 @@ export const createApp = (
     process.env.NODE_ENV === "development" && process.env.DEV_API_ENABLED === "true"
   const inMemoryEvents = new Map<string, ScheduleEvent>()
   const inMemoryResponses = new Map<string, ScheduleResponse[]>()
+  const inMemoryEventOwnerIds = new Map<string, string>()
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" })
@@ -73,11 +74,11 @@ export const createApp = (
 
   registerAuthRoutes(app, userRepository, verifyGoogleToken)
 
-  registerCreateEventRoute(app, inMemoryEvents)
+  registerCreateEventRoute(app, inMemoryEvents, inMemoryEventOwnerIds)
   registerGetEventByLinkRoute(app, inMemoryEvents)
   registerListEventResponsesRoute(app, inMemoryEvents, inMemoryResponses)
   registerCreateEventResponseRoute(app, inMemoryEvents, inMemoryResponses)
-  registerUpdateEventRoute(app, inMemoryEvents)
+  registerUpdateEventRoute(app, inMemoryEvents, inMemoryEventOwnerIds)
 
   registerDevApiGuard(app, isDevApiEnabled)
   registerListDevUsersRoute(app, userRepository)

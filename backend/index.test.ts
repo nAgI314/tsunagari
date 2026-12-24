@@ -28,6 +28,38 @@ const mockGoogleUserInfo = (
   return async () => tokenInfo
 }
 
+type GoogleAccount = { sub: string; email: string; name?: string }
+
+const mockGoogleUsers = (accounts: Record<string, GoogleAccount>) => {
+  globalThis.fetch = mock(
+    (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      const accessToken = (headers.get("authorization") ?? "").replace(/^Bearer\s+/, "")
+      const account = accounts[accessToken]
+      if (!account) {
+        return Promise.resolve(
+          new Response("{}", { status: 401, headers: { "content-type": "application/json" } })
+        )
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify(account), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      )
+    }
+  ) as unknown as typeof fetch
+
+  return async (accessToken: string): Promise<GoogleTokenInfoMock> => {
+    const account = accounts[accessToken]
+    return {
+      aud: TEST_GOOGLE_CLIENT_ID,
+      sub: account?.sub,
+      email: account?.email,
+    }
+  }
+}
+
 const createUserRepositoryMock = () => {
   const users = new Map<string, User>()
 
@@ -114,8 +146,12 @@ describe("backend api", () => {
   })
 
   test("PUT /api/events/:id updates event", async () => {
-    const app = createApp(createUserRepositoryMock())
-    const created = await request(app).post("/api/events").send({
+    const verifyGoogleToken = mockGoogleUserInfo({ sub: "google-put", email: "put@example.com" })
+    const app = createApp(createUserRepositoryMock(), verifyGoogleToken)
+    const agent = request.agent(app)
+    await agent.post("/api/auth/verify").send({ accessToken: "dummy" })
+
+    const created = await agent.post("/api/events").send({
       title: "初回打ち合わせ",
       organizerName: "Kenta",
       candidates: [
@@ -124,7 +160,7 @@ describe("backend api", () => {
     })
     expect(created.status).toBe(201)
 
-    const updated = await request(app)
+    const updated = await agent
       .put(`/api/events/${created.body.event.id}`)
       .send({
         title: "更新後MTG",
@@ -142,8 +178,12 @@ describe("backend api", () => {
   })
 
   test("PUT /api/events/:id keeps the id of an unchanged slot and gives new slots new ids", async () => {
-    const app = createApp(createUserRepositoryMock())
-    const created = await request(app).post("/api/events").send({
+    const verifyGoogleToken = mockGoogleUserInfo({ sub: "google-put-slots", email: "slots@example.com" })
+    const app = createApp(createUserRepositoryMock(), verifyGoogleToken)
+    const agent = request.agent(app)
+    await agent.post("/api/auth/verify").send({ accessToken: "dummy" })
+
+    const created = await agent.post("/api/events").send({
       title: "初回打ち合わせ",
       organizerName: "Kenta",
       candidates: [
@@ -157,7 +197,7 @@ describe("backend api", () => {
       start: string
     }[]
 
-    const updated = await request(app)
+    const updated = await agent
       .put(`/api/events/${created.body.event.id}`)
       .send({
         title: "更新後MTG",
@@ -182,6 +222,124 @@ describe("backend api", () => {
     expect(kept!.id).toBe(originalCandidates[0]!.id)
     const originalIds = new Set(originalCandidates.map((c) => c.id))
     expect(originalIds.has(added!.id)).toBe(false)
+  })
+
+  test("PUT /api/events/:id returns 401 when not logged in", async () => {
+    const app = createApp(createUserRepositoryMock())
+    const created = await request(app).post("/api/events").send({
+      title: "初回打ち合わせ",
+      organizerName: "Kenta",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+      ],
+    })
+    expect(created.status).toBe(201)
+
+    const updated = await request(app)
+      .put(`/api/events/${created.body.event.id}`)
+      .send({
+        title: "更新後MTG",
+        organizerName: "Hanako",
+        candidates: [
+          { start: "2026-04-21T11:00:00.000Z", end: "2026-04-21T11:30:00.000Z" },
+        ],
+      })
+    expect(updated.status).toBe(401)
+    expect(updated.body.error).toBe("Login required.")
+  })
+
+  test("PUT /api/events/:id returns 403 for another user and leaves the event unchanged", async () => {
+    const verifyGoogleToken = mockGoogleUsers({
+      "token-a": { sub: "google-a", email: "a@example.com" },
+      "token-b": { sub: "google-b", email: "b@example.com" },
+    })
+    const app = createApp(createUserRepositoryMock(), verifyGoogleToken)
+
+    const creator = request.agent(app)
+    await creator.post("/api/auth/verify").send({ accessToken: "token-a" })
+    const created = await creator.post("/api/events").send({
+      title: "元のMTG",
+      organizerName: "Kenta",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+      ],
+    })
+    expect(created.status).toBe(201)
+
+    const intruder = request.agent(app)
+    await intruder.post("/api/auth/verify").send({ accessToken: "token-b" })
+
+    const updated = await intruder
+      .put(`/api/events/${created.body.event.id}`)
+      .send({
+        title: "乗っ取り",
+        organizerName: "Hanako",
+        candidates: [
+          { start: "2026-04-21T11:00:00.000Z", end: "2026-04-21T11:30:00.000Z" },
+        ],
+      })
+    expect(updated.status).toBe(403)
+    expect(updated.body.error).toBe("Only the event creator can edit this event.")
+
+    const fetched = await request(app).get(`/api/events/by-link/${created.body.event.linkId}`)
+    expect(fetched.status).toBe(200)
+    expect(fetched.body.event.title).toBe("元のMTG")
+  })
+
+  test("PUT /api/events/:id returns 403 for an event created without login", async () => {
+    const verifyGoogleToken = mockGoogleUsers({
+      "token-b": { sub: "google-b", email: "b@example.com" },
+    })
+    const app = createApp(createUserRepositoryMock(), verifyGoogleToken)
+
+    const created = await request(app).post("/api/events").send({
+      title: "オーナー無し",
+      organizerName: "Kenta",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+      ],
+    })
+    expect(created.status).toBe(201)
+
+    const loggedIn = request.agent(app)
+    await loggedIn.post("/api/auth/verify").send({ accessToken: "token-b" })
+
+    const updated = await loggedIn
+      .put(`/api/events/${created.body.event.id}`)
+      .send({
+        title: "乗っ取り",
+        organizerName: "Hanako",
+        candidates: [
+          { start: "2026-04-21T11:00:00.000Z", end: "2026-04-21T11:30:00.000Z" },
+        ],
+      })
+    expect(updated.status).toBe(403)
+    expect(updated.body.error).toBe("Only the event creator can edit this event.")
+  })
+
+  test("event create and by-link responses never expose an owner", async () => {
+    const verifyGoogleToken = mockGoogleUsers({
+      "token-a": { sub: "google-a", email: "a@example.com" },
+    })
+    const app = createApp(createUserRepositoryMock(), verifyGoogleToken)
+
+    const agent = request.agent(app)
+    await agent.post("/api/auth/verify").send({ accessToken: "token-a" })
+    const created = await agent.post("/api/events").send({
+      title: "初回打ち合わせ",
+      organizerName: "Kenta",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+      ],
+    })
+    expect(created.status).toBe(201)
+    expect(created.body.event.ownerUserId).toBeUndefined()
+    expect(created.body.event.owner).toBeUndefined()
+
+    const fetched = await request(app).get(`/api/events/by-link/${created.body.event.linkId}`)
+    expect(fetched.status).toBe(200)
+    expect(fetched.body.event.ownerUserId).toBeUndefined()
+    expect(fetched.body.event.owner).toBeUndefined()
   })
 
   test("GET /api/events/by-link/:linkId returns event", async () => {

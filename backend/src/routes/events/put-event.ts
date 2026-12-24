@@ -4,16 +4,24 @@ import { validateCreateEventInput } from "../../../../shared/src/index"
 import AppDataSource from "../../data-source"
 import ScheduleAdjustment from "../../entities/ScheduleAdjustment"
 import ScheduleCandidateEntity from "../../entities/ScheduleCandidate"
+import { getSessionUserId } from "../session"
 import { matchCandidateSlots, toScheduleEvent } from "./common"
 
 export const registerUpdateEventRoute = (
   app: Express,
   inMemoryEvents: Map<string, ScheduleEvent>,
+  inMemoryEventOwnerIds: Map<string, string>,
 ) => {
   app.put("/api/events/:id", async (req, res) => {
     const parsed = validateCreateEventInput(req.body)
     if (!parsed.ok) {
       res.status(400).json({ error: parsed.message })
+      return
+    }
+
+    const userId = getSessionUserId(req)
+    if (!userId) {
+      res.status(401).json({ error: "Login required." })
       return
     }
 
@@ -29,6 +37,9 @@ export const registerUpdateEventRoute = (
           })
           if (!locked) {
             return { status: 404, body: { error: "Event not found." } }
+          }
+          if (locked.ownerUserId !== userId) {
+            return { status: 403, body: { error: "Only the event creator can edit this event." } }
           }
 
           const event = await repository.findOne({
@@ -68,6 +79,10 @@ export const registerUpdateEventRoute = (
       const current = inMemoryEvents.get(req.params.id)
       if (!current) {
         res.status(404).json({ error: "Event not found." })
+        return
+      }
+      if (inMemoryEventOwnerIds.get(req.params.id) !== userId) {
+        res.status(403).json({ error: "Only the event creator can edit this event." })
         return
       }
       const matched = matchCandidateSlots(current.candidates, parsed.value.candidates)

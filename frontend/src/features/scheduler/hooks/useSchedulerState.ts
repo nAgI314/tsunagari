@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { CandidateSlot, ScreenMode, ViewMode } from "../model/types";
-import { timeLabel } from "../utils/date";
+import { formatMonthDayWithWeekday, timeLabel } from "../utils/date";
 import { shiftAnswer, slotStartKey, toTimeSlot } from "../utils/slot";
 
 export function useSchedulerState() {
@@ -128,7 +128,7 @@ export function useSchedulerState() {
   };
 
   const slotSummaryLabel = (slot: CandidateSlot): string => {
-    const day = `${slot.start.getMonth() + 1}/${slot.start.getDate()}`;
+    const day = formatMonthDayWithWeekday(slot.start);
     return `${day} ${timeLabel(slot.start)} - ${timeLabel(slot.end)}`;
   };
 

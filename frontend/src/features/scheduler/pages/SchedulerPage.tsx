@@ -49,7 +49,6 @@ export function SchedulerPage() {
     candidateSlots,
     slotByKey,
     setViewMode,
-    setScreenMode,
     setSlotDurationMinutes,
     onWeekCellClick,
     onMonthDayClick,
@@ -173,10 +172,8 @@ export function SchedulerPage() {
       topbar={
         <SchedulerTopbar
           viewMode={viewMode}
-          screenMode={screenMode}
           isLoggedIn={isLoggedIn}
             onViewModeChange={setViewMode}
-            onScreenModeChange={setScreenMode}
               onToggleLogin={() => {
                 if (isLoggedIn) {
                   logout();

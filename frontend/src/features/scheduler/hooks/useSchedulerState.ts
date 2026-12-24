@@ -5,7 +5,7 @@ import { shiftAnswer, slotStartKey, toTimeSlot } from "../utils/slot";
 
 export function useSchedulerState() {
   const [viewMode, setViewMode] = useState<ViewMode>("week");
-  const [screenMode, setScreenMode] = useState<ScreenMode>("create");
+  const [screenMode] = useState<ScreenMode>("create");
   const [slotDurationMinutes, setSlotDurationMinutes] = useState(60);
 
   const [candidateSlots, setCandidateSlots] = useState<CandidateSlot[]>([
@@ -139,7 +139,6 @@ export function useSchedulerState() {
     candidateSlots,
     slotByKey,
     setViewMode,
-    setScreenMode,
     setSlotDurationMinutes,
     onWeekCellClick,
     onMonthDayClick,

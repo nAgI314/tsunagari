@@ -24,6 +24,7 @@ type Props = {
   onMoveCandidateSlot: (slotId: string, day: Date, hour: number, minute: number) => void;
   onShiftCandidateSlotByMinutes: (slotId: string, diffMinutes: number) => void;
   onResizeCandidateSlot?: (slotId: string, start: Date, end: Date) => void;
+  onWeekRangeCreate?: (start: Date, end: Date) => void;
   getSlotAnswer?: (slot: CandidateSlot) => AnswerStatus | undefined;
   onSelectSlotAnswer?: (slotId: string, status: AnswerStatus) => void;
 };
@@ -49,6 +50,7 @@ export function CalendarViewport({
   onMoveCandidateSlot,
   onShiftCandidateSlotByMinutes,
   onResizeCandidateSlot,
+  onWeekRangeCreate,
   getSlotAnswer,
   onSelectSlotAnswer,
 }: Props) {
@@ -69,6 +71,7 @@ export function CalendarViewport({
         onMoveCandidateSlot={onMoveCandidateSlot}
         onShiftCandidateSlotByMinutes={onShiftCandidateSlotByMinutes}
         onResizeCandidateSlot={onResizeCandidateSlot}
+        onWeekRangeCreate={onWeekRangeCreate}
         getSlotAnswer={getSlotAnswer}
         onSelectSlotAnswer={onSelectSlotAnswer}
       />

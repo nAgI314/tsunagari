@@ -132,6 +132,24 @@ export function useSchedulerState() {
     );
   };
 
+  const addCandidateSlotRange = (start: Date, end: Date) => {
+    const key = slotStartKey({ id: "", start, end });
+
+    setCandidateSlots((prev) => {
+      const existing = prev.find((slot) => slotStartKey(slot) === key);
+      if (existing) {
+        return prev.map((slot) => (slotStartKey(slot) === key ? { ...slot, end } : slot));
+      }
+
+      const next: CandidateSlot = {
+        id: `slot-${start.getTime()}-${nextSlotNumber.current++}`,
+        start,
+        end,
+      };
+      return [...prev, next];
+    });
+  };
+
   const shiftCandidateSlotByMinutes = (slotId: string, diffMinutes: number) => {
     setCandidateSlots((prev) =>
       prev.map((slot) => {
@@ -173,6 +191,7 @@ export function useSchedulerState() {
     moveCandidateSlot,
     shiftCandidateSlotByMinutes,
     resizeCandidateSlot,
+    addCandidateSlotRange,
     slotSummaryLabel,
   };
 }

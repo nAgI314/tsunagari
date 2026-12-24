@@ -5,6 +5,7 @@ import { NotFoundPage } from "@/pages/NotFoundPage";
 import { timeLabel } from "@/features/scheduler/utils/date";
 import { usePageTitle } from "@/features/scheduler/hooks/usePageTitle";
 import { SiteFooter } from "@/app/SiteFooter";
+import { recordRecentEvent } from "../utils/recentEvents";
 import { Circle, Triangle, X } from "lucide-react";
 
 type Props = {
@@ -60,6 +61,7 @@ export function EventResultsPage({ linkId }: Props) {
         }
         setEvent(eventResult.event);
         setResponses(responsesResult.responses);
+        recordRecentEvent({ linkId: eventResult.event.linkId, title: eventResult.event.title });
         setStatus("ready");
       } catch (err) {
         if (!active) {

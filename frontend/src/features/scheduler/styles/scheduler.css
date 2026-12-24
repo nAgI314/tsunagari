@@ -1844,3 +1844,81 @@ body {
     max-width: 520px;
   }
 }
+
+/* Recent events panel */
+.tsu-recent-events-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tsu-recent-events-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--tsu-soft-border);
+  border-radius: 8px;
+  padding: 7px 8px;
+  background: var(--tsu-panel);
+}
+
+.tsu-recent-events-title {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tsu-text);
+  text-decoration: none;
+}
+
+.tsu-recent-events-title:hover {
+  color: var(--tsu-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tsu-recent-events-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tsu-recent-events-results {
+  font-size: 11px;
+  color: var(--tsu-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tsu-recent-events-results:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tsu-recent-events-remove {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  border: none;
+  border-radius: 999px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--tsu-subtext);
+  background: var(--tsu-bg);
+  cursor: pointer;
+}
+
+.tsu-recent-events-remove:hover {
+  color: var(--tsu-text);
+  filter: brightness(0.96);
+}

@@ -8,6 +8,7 @@ import { CalendarViewport } from "../components/calendar/CalendarViewport";
 import { PeriodBar } from "../components/common/PeriodBar";
 import { CandidateSlotPanel } from "../components/sidebar/CandidateSlotPanel";
 import { EventInfoPanel } from "../components/sidebar/EventInfoPanel";
+import { SlotDurationPanel } from "../components/sidebar/SlotDurationPanel";
 import { UsagePanel } from "../components/sidebar/UsagePanel";
 import { useGoogleCalendarEvents } from "../hooks/useGoogleCalendarEvents";
 import { SchedulerTopbar } from "../components/topbar/SchedulerTopbar";
@@ -187,6 +188,18 @@ export function SchedulerPage() {
           />
         }
       body={
+        <>
+        <EventInfoPanel
+          title={title}
+          organizerName={organizerName}
+          description={description}
+          responseDeadline={responseDeadline}
+          onTitleChange={setTitle}
+          onOrganizerNameChange={setOrganizerName}
+          onDescriptionChange={setDescription}
+          onResponseDeadlineChange={setResponseDeadline}
+        />
+        <h2 className="tsu-section-heading">2. 候補日時</h2>
         <section className="tsu-body">
           <div className="tsu-calendar-area">
             <PeriodBar
@@ -235,17 +248,9 @@ export function SchedulerPage() {
            </div>
 
           <aside className="tsu-side">
-            <EventInfoPanel
-              title={title}
-              organizerName={organizerName}
-              description={description}
-              responseDeadline={responseDeadline}
+            <SlotDurationPanel
               slotDurationMinutes={slotDurationMinutes}
-              onTitleChange={setTitle}
-              onOrganizerNameChange={setOrganizerName}
-              onDescriptionChange={setDescription}
-              onResponseDeadlineChange={setResponseDeadline}
-              onSlotDurationChange={(minutes) => setSlotDurationMinutes(minutes)}
+              onSlotDurationChange={setSlotDurationMinutes}
             />
             <CandidateSlotPanel
               candidateSlots={candidateSlots}
@@ -258,6 +263,7 @@ export function SchedulerPage() {
             <UsagePanel />
           </aside>
         </section>
+        </>
       }
       footer={
         <>

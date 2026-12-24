@@ -19,6 +19,7 @@ import { usePageTitle } from "@/features/scheduler/hooks/usePageTitle";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { EventAnswerTopbar } from "../components/EventAnswerTopbar";
 import { ResponseInfoPanel } from "../components/ResponseInfoPanel";
+import { recordRecentEvent } from "../utils/recentEvents";
 
 type EventPageProps = {
   linkId: string;
@@ -98,6 +99,7 @@ export function EventPage({ linkId }: EventPageProps) {
         }
         setEvent(eventResult.event);
         setResponses(responsesResult.responses);
+        recordRecentEvent({ linkId: eventResult.event.linkId, title: eventResult.event.title });
 
         const params = new URLSearchParams(window.location.search);
         const initialResponder = params.get("responder") ?? "";

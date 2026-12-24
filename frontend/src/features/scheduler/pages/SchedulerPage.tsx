@@ -8,7 +8,9 @@ import { CalendarViewport } from "../components/calendar/CalendarViewport";
 import { PeriodBar } from "../components/common/PeriodBar";
 import { CandidateSlotPanel } from "../components/sidebar/CandidateSlotPanel";
 import { EventInfoPanel } from "../components/sidebar/EventInfoPanel";
+import { RecentEventsPanel } from "../components/sidebar/RecentEventsPanel";
 import { UsagePanel } from "../components/sidebar/UsagePanel";
+import { recordRecentEvent } from "@/features/event/utils/recentEvents";
 import { useGoogleCalendarEvents } from "../hooks/useGoogleCalendarEvents";
 import { SchedulerTopbar } from "../components/topbar/SchedulerTopbar";
 import { useInfiniteMonthScroll } from "../hooks/useInfiniteMonthScroll";
@@ -29,6 +31,7 @@ export function SchedulerPage() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [showLoginPreview, setShowLoginPreview] = useState(false);
+  const [recentEventsVersion, setRecentEventsVersion] = useState(0);
   const loginPreviewDismissed = useRef(false);
   const appDomain = import.meta.env.VITE_PUBLIC_APP_ORIGIN?.trim();
   const { isLoggedIn, isReady, login, logout, accessToken } = useGoogleAuth();
@@ -135,6 +138,8 @@ export function SchedulerPage() {
           })),
       });
       setCreatedLinkId(response.event.linkId);
+      recordRecentEvent({ linkId: response.event.linkId, title: response.event.title });
+      setRecentEventsVersion((version) => version + 1);
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : "日程調整の作成に失敗しました。");
     } finally {
@@ -255,6 +260,7 @@ export function SchedulerPage() {
               onSlotClick={onCandidateSlotClick}
               onRemoveCandidateSlot={removeCandidateSlot}
             />
+            <RecentEventsPanel key={recentEventsVersion} />
             <UsagePanel />
           </aside>
         </section>

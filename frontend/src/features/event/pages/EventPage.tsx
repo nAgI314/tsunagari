@@ -42,6 +42,7 @@ export function EventPage({ linkId }: EventPageProps) {
   const [existingResponse, setExistingResponse] = useState<ScheduleResponse | null>(null);
   const [showLoginPreview, setShowLoginPreview] = useState(false);
   const loginPreviewDismissed = useRef(false);
+  const filledFromExistingResponse = useRef(false);
   const { isLoggedIn, login, logout, accessToken } = useGoogleAuth();
 
   useEffect(() => {
@@ -108,6 +109,7 @@ export function EventPage({ linkId }: EventPageProps) {
             (r) => r.responderName === initialResponder.trim()
           );
           if (found) {
+            filledFromExistingResponse.current = true;
             setExistingResponse(found);
             setComment(found.comment ?? "");
             const map = new Map<string, AnswerStatus>();
@@ -116,11 +118,13 @@ export function EventPage({ linkId }: EventPageProps) {
             }
             setAnswerByCandidateId(map);
           } else {
+            filledFromExistingResponse.current = false;
             setExistingResponse(null);
             setComment("");
             setAnswerByCandidateId(new Map());
           }
         } else {
+          filledFromExistingResponse.current = false;
           setExistingResponse(null);
           setComment("");
           setAnswerByCandidateId(new Map());
@@ -200,12 +204,19 @@ export function EventPage({ linkId }: EventPageProps) {
     if (!event || responses.length === 0) {
       return;
     }
-    if (!responderName.trim()) {
+    const trimmedName = responderName.trim();
+    if (!trimmedName) {
+      if (filledFromExistingResponse.current) {
+        setComment("");
+        setAnswerByCandidateId(new Map());
+        filledFromExistingResponse.current = false;
+      }
       setExistingResponse(null);
       return;
     }
-    const found = responses.find((r) => r.responderName === responderName.trim());
+    const found = responses.find((r) => r.responderName === trimmedName);
     if (found) {
+      filledFromExistingResponse.current = true;
       setExistingResponse(found);
       setComment(found.comment ?? "");
       const map = new Map<string, AnswerStatus>();
@@ -213,6 +224,11 @@ export function EventPage({ linkId }: EventPageProps) {
         map.set(answer.candidateId, answer.status);
       }
       setAnswerByCandidateId(map);
+    } else if (filledFromExistingResponse.current) {
+      filledFromExistingResponse.current = false;
+      setComment("");
+      setAnswerByCandidateId(new Map());
+      setExistingResponse(null);
     } else {
       setExistingResponse(null);
     }

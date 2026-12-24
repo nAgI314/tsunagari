@@ -4,7 +4,7 @@ import { validateCreateEventInput } from "../../../../shared/src/index"
 import AppDataSource from "../../data-source"
 import ScheduleAdjustment from "../../entities/ScheduleAdjustment"
 import ScheduleCandidateEntity from "../../entities/ScheduleCandidate"
-import { toScheduleEvent } from "./common"
+import { matchCandidateSlots, toScheduleEvent } from "./common"
 
 export const registerUpdateEventRoute = (
   app: Express,
@@ -19,30 +19,49 @@ export const registerUpdateEventRoute = (
 
     try {
       if (AppDataSource.isInitialized) {
-        const repository = AppDataSource.getRepository(ScheduleAdjustment)
-        const event = await repository.findOne({
-          where: { id: req.params.id },
-          relations: { candidates: true },
+        const result = await AppDataSource.transaction(async (manager) => {
+          const repository = manager.getRepository(ScheduleAdjustment)
+          // 親の行をロック（eager な candidates を join させない）
+          const locked = await repository.findOne({
+            where: { id: req.params.id },
+            loadEagerRelations: false,
+            lock: { mode: "pessimistic_write" },
+          })
+          if (!locked) {
+            return { status: 404, body: { error: "Event not found." } }
+          }
+
+          const event = await repository.findOne({
+            where: { id: req.params.id },
+            relations: { candidates: true },
+          })
+          if (!event) {
+            return { status: 404, body: { error: "Event not found." } }
+          }
+
+          event.title = parsed.value.title
+          event.organizerName = parsed.value.organizerName
+          event.description = parsed.value.description ?? null
+
+          const matched = matchCandidateSlots(event.candidates, parsed.value.candidates)
+          event.candidates = parsed.value.candidates.map((slot, index) => {
+            const reused = matched[index]
+            if (reused) {
+              return reused
+            }
+            return Object.assign(new ScheduleCandidateEntity(), {
+              id: crypto.randomUUID(),
+              adjustmentId: event.id,
+              start: new Date(slot.start),
+              end: new Date(slot.end),
+            })
+          })
+
+          const saved = await repository.save(event)
+          return { status: 200, body: { event: toScheduleEvent(saved) } }
         })
-        if (!event) {
-          res.status(404).json({ error: "Event not found." })
-          return
-        }
 
-        event.title = parsed.value.title
-        event.organizerName = parsed.value.organizerName
-        event.description = parsed.value.description ?? null
-        event.candidates = parsed.value.candidates.map((slot) =>
-          Object.assign(new ScheduleCandidateEntity(), {
-            id: crypto.randomUUID(),
-            adjustmentId: event.id,
-            start: new Date(slot.start),
-            end: new Date(slot.end),
-          }),
-        )
-
-        const saved = await repository.save(event)
-        res.json({ event: toScheduleEvent(saved) })
+        res.status(result.status).json(result.body)
         return
       }
 
@@ -51,16 +70,23 @@ export const registerUpdateEventRoute = (
         res.status(404).json({ error: "Event not found." })
         return
       }
+      const matched = matchCandidateSlots(current.candidates, parsed.value.candidates)
       const updated: ScheduleEvent = {
         ...current,
         title: parsed.value.title,
         organizerName: parsed.value.organizerName,
         description: parsed.value.description,
-        candidates: parsed.value.candidates.map((slot) => ({
-          id: crypto.randomUUID(),
-          start: slot.start,
-          end: slot.end,
-        })),
+        candidates: parsed.value.candidates.map((slot, index) => {
+          const reused = matched[index]
+          if (reused) {
+            return reused
+          }
+          return {
+            id: crypto.randomUUID(),
+            start: slot.start,
+            end: slot.end,
+          }
+        }),
       }
       inMemoryEvents.set(updated.id, updated)
       res.json({ event: updated })

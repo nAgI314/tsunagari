@@ -105,9 +105,16 @@ export const registerAuthRoutes = (
       return
     }
 
+    let profile: GoogleUserInfo
     try {
-      const profile = await fetchGoogleUserInfo(accessToken)
+      profile = await fetchGoogleUserInfo(accessToken)
       await validateGoogleToken(accessToken, profile, clientId, verifyGoogleToken)
+    } catch {
+      res.status(401).json({ error: "Invalid Google token." })
+      return
+    }
+
+    try {
       const repo = resolveUserRepository(userRepository)
       let user = await repo.findOneBy({ googleId: profile.sub })
       if (!user) {
@@ -130,7 +137,7 @@ export const registerAuthRoutes = (
         },
       })
     } catch {
-      res.status(401).json({ error: "Invalid Google token." })
+      res.status(500).json({ error: "Internal server error." })
     }
   })
 

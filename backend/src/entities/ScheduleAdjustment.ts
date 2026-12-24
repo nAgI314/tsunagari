@@ -37,7 +37,6 @@ export class ScheduleAdjustment extends BaseEntity {
   @OneToMany(() => ScheduleCandidate, (candidate) => candidate.adjustment, {
     cascade: true,
     eager: true,
-    orphanedRowAction: "delete",
   })
   candidates!: Relation<ScheduleCandidate[]>
 

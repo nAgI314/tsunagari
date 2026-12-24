@@ -7,6 +7,11 @@ import ScheduleResponseAnswer from "../../entities/ScheduleResponseAnswer"
 import ScheduleResponseEntity from "../../entities/ScheduleResponse"
 import { toScheduleEvent, toScheduleResponse, validateResponseAnswers } from "./common"
 
+type CreateResponseResult =
+  | { status: 404; body: { error: string } }
+  | { status: 400; body: { error: string } }
+  | { status: 200; body: { response: ScheduleResponse } }
+
 export const registerCreateEventResponseRoute = (
   app: Express,
   inMemoryEvents: Map<string, ScheduleEvent>,
@@ -21,62 +26,77 @@ export const registerCreateEventResponseRoute = (
 
     try {
       if (AppDataSource.isInitialized) {
-        const adjustmentRepository = AppDataSource.getRepository(ScheduleAdjustment)
-        const responseRepository = AppDataSource.getRepository(ScheduleResponseEntity)
-        const answerRepository = AppDataSource.getRepository(ScheduleResponseAnswer)
-        const event = await adjustmentRepository.findOne({
-          where: { linkId: req.params.linkId },
-          relations: { candidates: true },
-        })
-        if (!event) {
-          res.status(404).json({ error: "Event not found." })
-          return
-        }
+        const result = await AppDataSource.transaction(
+          async (manager): Promise<CreateResponseResult> => {
+            const adjustmentRepository = manager.getRepository(ScheduleAdjustment)
+            const responseRepository = manager.getRepository(ScheduleResponseEntity)
+            const answerRepository = manager.getRepository(ScheduleResponseAnswer)
 
-        const scheduleEvent = toScheduleEvent(event)
-        const validationMessage = validateResponseAnswers(scheduleEvent, parsed.value)
-        if (validationMessage) {
-          res.status(400).json({ error: validationMessage })
-          return
-        }
+            // 親の行をロック（eager な candidates を join させない）
+            const lockedAdjustment = await adjustmentRepository.findOne({
+              where: { linkId: req.params.linkId },
+              loadEagerRelations: false,
+              lock: { mode: "pessimistic_write" },
+            })
+            if (!lockedAdjustment) {
+              return { status: 404, body: { error: "Event not found." } }
+            }
 
-        let savedResponse: ScheduleResponseEntity
-        const existingResponse = await responseRepository.findOne({
-          where: { adjustmentId: event.id, responderName: parsed.value.responderName },
-          relations: { answers: true },
-        })
+            const event = await adjustmentRepository.findOne({
+              where: { linkId: req.params.linkId },
+              relations: { candidates: true },
+            })
+            if (!event) {
+              return { status: 404, body: { error: "Event not found." } }
+            }
 
-        if (existingResponse) {
-          // 既存回答を上書き: 古い answers を削除して更新
-          if (existingResponse.answers && existingResponse.answers.length > 0) {
-            await answerRepository.remove(existingResponse.answers)
-          }
-          existingResponse.comment = parsed.value.comment ?? null
-          savedResponse = await responseRepository.save(existingResponse)
-        } else {
-          const createdResponse = responseRepository.create({
-            adjustmentId: event.id,
-            responderName: parsed.value.responderName,
-            comment: parsed.value.comment ?? null,
-          })
-          savedResponse = await responseRepository.save(createdResponse)
-        }
+            const scheduleEvent = toScheduleEvent(event)
+            const validationMessage = validateResponseAnswers(scheduleEvent, parsed.value)
+            if (validationMessage) {
+              return { status: 400, body: { error: validationMessage } }
+            }
 
-        await answerRepository.save(
-          parsed.value.answers.map((answer) =>
-            answerRepository.create({
-              responseId: savedResponse.id,
-              candidateId: answer.candidateId,
-              status: answer.status,
-            }),
-          ),
+            let savedResponse: ScheduleResponseEntity
+            const existingResponse = await responseRepository.findOne({
+              where: { adjustmentId: event.id, responderName: parsed.value.responderName },
+              relations: { answers: true },
+            })
+
+            if (existingResponse) {
+              // 既存回答を上書き: 古い answers を削除して更新
+              if (existingResponse.answers && existingResponse.answers.length > 0) {
+                await answerRepository.remove(existingResponse.answers)
+              }
+              existingResponse.comment = parsed.value.comment ?? null
+              savedResponse = await responseRepository.save(existingResponse)
+            } else {
+              const createdResponse = responseRepository.create({
+                adjustmentId: event.id,
+                responderName: parsed.value.responderName,
+                comment: parsed.value.comment ?? null,
+              })
+              savedResponse = await responseRepository.save(createdResponse)
+            }
+
+            await answerRepository.save(
+              parsed.value.answers.map((answer) =>
+                answerRepository.create({
+                  responseId: savedResponse.id,
+                  candidateId: answer.candidateId,
+                  status: answer.status,
+                }),
+              ),
+            )
+
+            const fullResponse = await responseRepository.findOneOrFail({
+              where: { id: savedResponse.id },
+              relations: { answers: true },
+            })
+            return { status: 200, body: { response: toScheduleResponse(fullResponse) } }
+          },
         )
 
-        const fullResponse = await responseRepository.findOneOrFail({
-          where: { id: savedResponse.id },
-          relations: { answers: true },
-        })
-        res.status(200).json({ response: toScheduleResponse(fullResponse) })
+        res.status(result.status).json(result.body)
         return
       }
 

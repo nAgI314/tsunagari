@@ -27,6 +27,7 @@ export class ScheduleCandidate extends BaseEntity {
 
   @ManyToOne(() => ScheduleAdjustment, (adjustment) => adjustment.candidates, {
     onDelete: "CASCADE",
+    orphanedRowAction: "delete",
   })
   @JoinColumn({ name: "adjustmentId" })
   adjustment!: Relation<ScheduleAdjustment>

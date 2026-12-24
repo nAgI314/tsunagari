@@ -141,6 +141,49 @@ describe("backend api", () => {
     expect(updated.body.event.candidates).toHaveLength(1)
   })
 
+  test("PUT /api/events/:id keeps the id of an unchanged slot and gives new slots new ids", async () => {
+    const app = createApp(createUserRepositoryMock())
+    const created = await request(app).post("/api/events").send({
+      title: "初回打ち合わせ",
+      organizerName: "Kenta",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+        { start: "2026-04-20T11:00:00.000Z", end: "2026-04-20T11:30:00.000Z" },
+      ],
+    })
+    expect(created.status).toBe(201)
+    const originalCandidates = created.body.event.candidates as {
+      id: string
+      start: string
+    }[]
+
+    const updated = await request(app)
+      .put(`/api/events/${created.body.event.id}`)
+      .send({
+        title: "更新後MTG",
+        organizerName: "Hanako",
+        candidates: [
+          { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+          { start: "2026-04-21T09:00:00.000Z", end: "2026-04-21T09:30:00.000Z" },
+        ],
+      })
+
+    expect(updated.status).toBe(200)
+    const updatedCandidates = updated.body.event.candidates as {
+      id: string
+      start: string
+    }[]
+    expect(updatedCandidates).toHaveLength(2)
+
+    const kept = updatedCandidates.find((c) => c.start === "2026-04-20T10:00:00.000Z")
+    const added = updatedCandidates.find((c) => c.start === "2026-04-21T09:00:00.000Z")
+    expect(kept).toBeDefined()
+    expect(added).toBeDefined()
+    expect(kept!.id).toBe(originalCandidates[0]!.id)
+    const originalIds = new Set(originalCandidates.map((c) => c.id))
+    expect(originalIds.has(added!.id)).toBe(false)
+  })
+
   test("GET /api/events/by-link/:linkId returns event", async () => {
     const app = createApp(createUserRepositoryMock())
     const created = await request(app).post("/api/events").send({
@@ -332,6 +375,25 @@ describe("backend api", () => {
       .post("/api/auth/verify")
       .send({ accessToken: "dummy-google-token" })
     expect(res.status).toBe(401)
+  })
+
+  test("POST /api/auth/verify returns 500 when the user repository fails", async () => {
+    const verifyGoogleToken = mockGoogleUserInfo({
+      sub: "google-500",
+      email: "fail@example.com",
+    })
+    const failingRepository = {
+      ...createUserRepositoryMock(),
+      findOneBy: async () => {
+        throw new Error("db down")
+      },
+    }
+    const app = createApp(failingRepository, verifyGoogleToken)
+    const res = await request(app)
+      .post("/api/auth/verify")
+      .send({ accessToken: "dummy-google-token" })
+    expect(res.status).toBe(500)
+    expect(res.body.error).toBe("Internal server error.")
   })
 
   test("POST /api/auth/verify uses a timeout when fetching userinfo", async () => {

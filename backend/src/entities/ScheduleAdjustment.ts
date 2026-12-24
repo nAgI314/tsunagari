@@ -3,6 +3,8 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinColumn,
+  ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
   type Relation,
@@ -10,6 +12,7 @@ import {
 } from "typeorm"
 import ScheduleCandidate from "./ScheduleCandidate"
 import ScheduleResponse from "./ScheduleResponse"
+import User from "./User"
 
 @Entity({ name: "schedule_adjustment" })
 export class ScheduleAdjustment extends BaseEntity {
@@ -33,6 +36,13 @@ export class ScheduleAdjustment extends BaseEntity {
 
   @UpdateDateColumn({ type: "timestamptz" })
   updatedAt!: Date
+
+  @Column({ type: "uuid", nullable: true })
+  ownerUserId!: string | null
+
+  @ManyToOne(() => User, { nullable: true, onDelete: "SET NULL" })
+  @JoinColumn({ name: "ownerUserId" })
+  owner!: Relation<User | null>
 
   @OneToMany(() => ScheduleCandidate, (candidate) => candidate.adjustment, {
     cascade: true,

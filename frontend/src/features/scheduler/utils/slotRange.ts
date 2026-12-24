@@ -5,7 +5,6 @@ export const RANGE_SNAP_MINUTES = 5;
 
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
-const MINUTE_MS = 60 * 1000;
 
 export interface SlotRangeResult {
   start: Date;
@@ -31,16 +30,6 @@ export function slotRangeByPx(
   startOffsetY: number,
   endOffsetY: number,
 ): SlotRangeResult {
-  const dayStartMs = new Date(
-    day.getFullYear(),
-    day.getMonth(),
-    day.getDate(),
-    0,
-    0,
-    0,
-    0,
-  ).getTime();
-
   const originMinutes =
     Math.floor(minutesFromOffsetY(startOffsetY) / RANGE_SNAP_MINUTES) * RANGE_SNAP_MINUTES;
   const releaseMinutes =
@@ -61,8 +50,7 @@ export function slotRangeByPx(
     }
   }
 
-  return {
-    start: new Date(dayStartMs + startMinutes * MINUTE_MS),
-    end: new Date(dayStartMs + endMinutes * MINUTE_MS),
-  };
+  const atMinutes = (minutes: number) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
+  return { start: atMinutes(startMinutes), end: atMinutes(endMinutes) };
 }

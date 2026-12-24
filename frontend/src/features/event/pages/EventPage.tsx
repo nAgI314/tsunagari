@@ -17,9 +17,9 @@ import { formatMonthLabel, formatWeekPeriod, timeLabel } from "@/features/schedu
 import { shiftAnswer } from "@/features/scheduler/utils/slot";
 import { usePageTitle } from "@/features/scheduler/hooks/usePageTitle";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { formatResponseDeadline } from "../utils/responseDeadline";
 import { EventAnswerTopbar } from "../components/EventAnswerTopbar";
 import { ResponseInfoPanel } from "../components/ResponseInfoPanel";
-import { formatResponseDeadline } from "../utils/responseDeadline";
 
 type EventPageProps = {
   linkId: string;

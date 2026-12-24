@@ -184,6 +184,14 @@ body {
   cursor: pointer;
 }
 
+a.tsu-today-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: normal;
+  text-decoration: none;
+}
+
 .tsu-period-actions {
   display: flex;
   align-items: center;

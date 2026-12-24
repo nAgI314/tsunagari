@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   loadRecentEvents,
   removeRecentEvent,
@@ -7,6 +7,13 @@ import {
 
 export function RecentEventsPanel() {
   const [events, setEvents] = useState<RecentEvent[]>(() => loadRecentEvents());
+
+  // 別のタブで開いたり消したりした分も反映する
+  useEffect(() => {
+    const reload = () => setEvents(loadRecentEvents());
+    window.addEventListener("storage", reload);
+    return () => window.removeEventListener("storage", reload);
+  }, []);
 
   if (events.length === 0) {
     return null;

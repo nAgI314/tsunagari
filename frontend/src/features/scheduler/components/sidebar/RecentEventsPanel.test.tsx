@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { RecentEventsPanel } from "./RecentEventsPanel";
@@ -40,5 +40,13 @@ describe("RecentEventsPanel", () => {
     await userEvent.click(removeButton);
 
     expect(screen.queryByRole("link", { name: "飲み会" })).not.toBeInTheDocument();
+  });
+
+  test("別のタブで開いた日程調整も表示に反映される", () => {
+    render(<RecentEventsPanel />);
+    recordRecentEvent({ linkId: "abc", title: "飲み会" });
+    fireEvent(window, new StorageEvent("storage"));
+
+    expect(screen.getByRole("link", { name: "飲み会" })).toBeInTheDocument();
   });
 });

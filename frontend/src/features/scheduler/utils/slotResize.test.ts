@@ -55,6 +55,16 @@ describe("resizeSlotByPx", () => {
     expect(result.end).toEqual(buildDate(2026, 6, 2, 0, 0));
   });
 
+  test("日をまたぐ候補でも、開始時刻は元の日の中に収まる", () => {
+    const start = buildDate(2026, 6, 1, 23, 0);
+    const end = buildDate(2026, 6, 2, 0, 30);
+
+    const result = resizeSlotByPx(start, end, "start", 1000);
+
+    expect(result.start).toEqual(buildDate(2026, 6, 1, 23, 55));
+    expect(result.end).toEqual(end);
+  });
+
   test("開始時刻はその日の0:00を下回らない", () => {
     const start = buildDate(2026, 6, 1, 0, 30);
     const end = buildDate(2026, 6, 1, 1, 0);

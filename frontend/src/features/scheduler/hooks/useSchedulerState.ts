@@ -120,9 +120,9 @@ export function useSchedulerState() {
         }
 
         const nextKey = slotStartKey({ ...slot, start, end });
-        const collides = prev.some(
-          (other) => other.id !== slotId && slotStartKey(other) === nextKey,
-        );
+        const collides =
+          nextKey !== slotStartKey(slot) &&
+          prev.some((other) => other.id !== slotId && slotStartKey(other) === nextKey);
         if (collides) {
           return slot;
         }

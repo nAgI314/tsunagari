@@ -28,6 +28,21 @@ describe("useSchedulerState.resizeCandidateSlot", () => {
     expect(updated?.end).toEqual(nextEnd);
   });
 
+  test("移動で開始時刻が重なった候補でも、終了時刻は変えられる", () => {
+    const { result } = renderHook(() => useSchedulerState());
+    const day = buildDate(2026, 6, 1);
+
+    act(() => result.current.onWeekCellClick(day, 10, 0));
+    act(() => result.current.onWeekCellClick(day, 11, 0));
+    const second = result.current.candidateSlots[1];
+    act(() => result.current.moveCandidateSlot(second.id, day, 10, 0));
+    act(() =>
+      result.current.resizeCandidateSlot(second.id, buildDate(2026, 6, 1, 10, 0), buildDate(2026, 6, 1, 12, 0)),
+    );
+
+    expect(result.current.candidateSlots[1].end).toEqual(buildDate(2026, 6, 1, 12, 0));
+  });
+
   test("開始時刻を変えた後、元の時刻に作った候補は別の候補として扱う", () => {
     const { result } = renderHook(() => useSchedulerState());
     const day = buildDate(2026, 6, 1);

@@ -218,7 +218,10 @@ export function WeekBoard({
     slot: CandidateSlot,
     edge: ResizeEdge,
   ) => {
-    if (screenMode !== "create" || resizeDrag) {
+    const isResizingExistingSlot = Array.from(slotByKey.values()).some(
+      (item) => item.id === resizeDrag?.slotId,
+    );
+    if (screenMode !== "create" || isResizingExistingSlot) {
       return;
     }
     if (event.button !== 0) {
@@ -381,7 +384,7 @@ export function WeekBoard({
                             : ""
                         }${screenMode === "answer" && usePopupAnswerMenu ? " popup-status" : ""}${
                           isThin ? " thin" : ""
-                        }`}
+                        }${screenMode === "create" ? " editable" : ""}`}
                         draggable={screenMode === "create" && !isResizing}
                         onDragStart={(event) => {
                           event.dataTransfer.effectAllowed = "move";

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +15,7 @@ type Props = {
   onDescriptionChange: (value: string) => void;
   onResponseDeadlineChange: (value: string) => void;
   onSlotDurationChange: (minutes: number) => void;
+  responseDeadlineInputRef?: ComponentProps<"input">["ref"];
 };
 
 export function EventInfoPanel({
@@ -27,6 +29,7 @@ export function EventInfoPanel({
   onDescriptionChange,
   onResponseDeadlineChange,
   onSlotDurationChange,
+  responseDeadlineInputRef,
 }: Props) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
@@ -66,11 +69,13 @@ export function EventInfoPanel({
         <Textarea onChange={(event) => onDescriptionChange(event.target.value)} value={description} placeholder="イベントの説明を入力してください" />
       </label>
       <label>
-        回答期限
+        回答期限（任意）
         <Input
+          ref={responseDeadlineInputRef}
+          type="datetime-local"
+          max="9999-12-31T23:59"
           onChange={(event) => onResponseDeadlineChange(event.target.value)}
           value={responseDeadline}
-          placeholder="回答期限を入力してください"
         />
       </label>
       <label>

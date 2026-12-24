@@ -31,6 +31,9 @@ export class ScheduleAdjustment extends BaseEntity {
   @Column({ nullable: true })
   description!: string | null
 
+  @Column({ type: "timestamptz", nullable: true })
+  responseDeadline!: Date | null
+
   @CreateDateColumn({ type: "timestamptz" })
   createdAt!: Date
 

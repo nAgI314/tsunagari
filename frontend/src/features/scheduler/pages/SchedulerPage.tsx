@@ -30,6 +30,7 @@ export function SchedulerPage() {
   const [copied, setCopied] = useState(false);
   const [showLoginPreview, setShowLoginPreview] = useState(false);
   const loginPreviewDismissed = useRef(false);
+  const responseDeadlineInputRef = useRef<HTMLInputElement | null>(null);
   const appDomain = import.meta.env.VITE_PUBLIC_APP_ORIGIN?.trim();
   const { isLoggedIn, isReady, login, logout, accessToken } = useGoogleAuth();
 
@@ -118,6 +119,10 @@ export function SchedulerPage() {
       setCreateError("候補日時を1件以上追加してください。");
       return;
     }
+    if (responseDeadlineInputRef.current?.validity.badInput) {
+      setCreateError("回答期限は日付と時刻の両方を入力してください。");
+      return;
+    }
 
     try {
       setCreating(true);
@@ -126,6 +131,7 @@ export function SchedulerPage() {
         title: title.trim(),
         organizerName: organizerName.trim(),
         description: description.trim() ? description.trim() : undefined,
+        responseDeadline: responseDeadline ? new Date(responseDeadline).toISOString() : undefined,
         candidates: candidateSlots
           .slice()
           .sort((a, b) => a.start.getTime() - b.start.getTime())
@@ -246,6 +252,7 @@ export function SchedulerPage() {
               onDescriptionChange={setDescription}
               onResponseDeadlineChange={setResponseDeadline}
               onSlotDurationChange={(minutes) => setSlotDurationMinutes(minutes)}
+              responseDeadlineInputRef={responseDeadlineInputRef}
             />
             <CandidateSlotPanel
               candidateSlots={candidateSlots}

@@ -19,6 +19,7 @@ import { usePageTitle } from "@/features/scheduler/hooks/usePageTitle";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { EventAnswerTopbar } from "../components/EventAnswerTopbar";
 import { ResponseInfoPanel } from "../components/ResponseInfoPanel";
+import { formatResponseDeadline } from "../utils/responseDeadline";
 
 type EventPageProps = {
   linkId: string;
@@ -235,7 +236,7 @@ export function EventPage({ linkId }: EventPageProps) {
   }, [responderName, responses, event]);
 
   const hasAnsweredAll = event ? event.candidates.every((candidate) => answerByCandidateId.has(candidate.id)) : false;
-  const responseDeadlineLabel = "回答期限: 未設定";
+  const responseDeadlineLabel = formatResponseDeadline(event?.responseDeadline);
   const activeGoogleEvents = isLoggedIn ? filteredEvents : [];
 
   usePageTitle(event?.title);

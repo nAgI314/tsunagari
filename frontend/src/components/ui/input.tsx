@@ -1,7 +1,7 @@
-import type { InputHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-type Props = InputHTMLAttributes<HTMLInputElement>;
+type Props = ComponentProps<"input">;
 
 export function Input({ className, ...props }: Props) {
   return (

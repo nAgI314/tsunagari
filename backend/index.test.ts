@@ -145,6 +145,93 @@ describe("backend api", () => {
     expect(res.body.event.linkId.length).toBe(12)
   })
 
+  test("POST /api/events stores a response deadline and returns it by link", async () => {
+    const app = createApp(createUserRepositoryMock())
+    const created = await request(app).post("/api/events").send({
+      title: "期限つき打ち合わせ",
+      organizerName: "Kenta",
+      responseDeadline: "2026-05-01T12:00:00.000Z",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+      ],
+    })
+    expect(created.status).toBe(201)
+    expect(created.body.event.responseDeadline).toBe("2026-05-01T12:00:00.000Z")
+
+    const fetched = await request(app).get(`/api/events/by-link/${created.body.event.linkId}`)
+    expect(fetched.status).toBe(200)
+    expect(fetched.body.event.responseDeadline).toBe("2026-05-01T12:00:00.000Z")
+  })
+
+  test("POST /api/events creates an event without a response deadline", async () => {
+    const app = createApp(createUserRepositoryMock())
+    const created = await request(app).post("/api/events").send({
+      title: "期限なし",
+      organizerName: "Kenta",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+      ],
+    })
+    expect(created.status).toBe(201)
+    expect(created.body.event.responseDeadline).toBeUndefined()
+  })
+
+  test("POST /api/events rejects an invalid response deadline", async () => {
+    const app = createApp(createUserRepositoryMock())
+    const res = await request(app).post("/api/events").send({
+      title: "不正な期限",
+      organizerName: "Kenta",
+      responseDeadline: "not-a-date",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+      ],
+    })
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe("responseDeadline must be a valid datetime string when provided.")
+  })
+
+  test("creator can update and remove a response deadline via PUT", async () => {
+    const verifyGoogleToken = mockGoogleUserInfo({ sub: "google-deadline", email: "deadline@example.com" })
+    const app = createApp(createUserRepositoryMock(), verifyGoogleToken)
+    const agent = request.agent(app)
+    await agent.post("/api/auth/verify").send({ accessToken: "dummy" })
+
+    const created = await agent.post("/api/events").send({
+      title: "期限つき",
+      organizerName: "Kenta",
+      responseDeadline: "2026-05-01T12:00:00.000Z",
+      candidates: [
+        { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+      ],
+    })
+    expect(created.status).toBe(201)
+
+    const updated = await agent
+      .put(`/api/events/${created.body.event.id}`)
+      .send({
+        title: "期限変更",
+        organizerName: "Kenta",
+        responseDeadline: "2026-06-02T09:30:00.000Z",
+        candidates: [
+          { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+        ],
+      })
+    expect(updated.status).toBe(200)
+    expect(updated.body.event.responseDeadline).toBe("2026-06-02T09:30:00.000Z")
+
+    const removed = await agent
+      .put(`/api/events/${created.body.event.id}`)
+      .send({
+        title: "期限削除",
+        organizerName: "Kenta",
+        candidates: [
+          { start: "2026-04-20T10:00:00.000Z", end: "2026-04-20T10:30:00.000Z" },
+        ],
+      })
+    expect(removed.status).toBe(200)
+    expect(removed.body.event.responseDeadline).toBeUndefined()
+  })
+
   test("PUT /api/events/:id updates event", async () => {
     const verifyGoogleToken = mockGoogleUserInfo({ sub: "google-put", email: "put@example.com" })
     const app = createApp(createUserRepositoryMock(), verifyGoogleToken)

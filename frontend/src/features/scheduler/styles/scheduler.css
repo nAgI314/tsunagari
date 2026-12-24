@@ -153,24 +153,19 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 4px 14px;
   border-bottom: 1px solid var(--tsu-soft-border);
   background: var(--tsu-bg);
 }
 
 .tsu-period-main {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  min-width: 0;
 }
 
 .tsu-period-bar strong {
   font-size: 14px;
-}
-
-.tsu-period-bar span {
-  font-size: 12px;
-  color: var(--tsu-subtext);
 }
 
 .tsu-today-button {
@@ -1773,9 +1768,12 @@ body {
   }
 
   .tsu-period-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .tsu-period-actions {
+    margin-left: auto;
   }
 
   .tsu-today-button {

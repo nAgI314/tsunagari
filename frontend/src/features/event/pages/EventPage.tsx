@@ -339,11 +339,6 @@ export function EventPage({ linkId }: EventPageProps) {
           <div className="tsu-calendar-area">
             <PeriodBar
               calendars={calendars}
-              hint={
-                viewMode === "week"
-                  ? "左右スクロールで週を移動"
-                  : "上下スクロールで月を移動"
-              }
               label={viewMode === "week" ? formatWeekPeriod(currentWeekStart) : formatMonthLabel(currentMonthStart)}
               loadingCalendars={loadingCalendars}
               onJumpToToday={viewMode === "week" ? jumpToCurrentWeek : jumpToCurrentMonth}
